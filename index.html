@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Desktop Hunt</title>
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body>
+    <div id="root"></div>
+    
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        // Sistema de arquivos
+        const fileSystem = {
+          'Este Computador': {
+            type: 'root',
+            items: {
+              Desktop: {
+                type: 'folder',
+                items: {
+                  'Trabalho': { type: 'folder', items: {
+                    'relatorio.txt': { type: 'text', content: 'Relatório Q4 2024\n\nVendas: +35%' }
+                  }},
+                  'notas.txt': { type: 'text', content: 'Lembrete: comprar leite\nSenha wifi: gato123' }
+                }
+              },
+              Documents: { type: 'folder', items: {} },
+              Downloads: { type: 'folder', items: {} }
+            }
+          }
+        };
+
+        function DesktopHunt() {
+          const [isLocked, setIsLocked] = useState(true);
+          const [password, setPassword] = useState('');
+          const [currentTime, setCurrentTime] = useState(new Date());
+          const [openWindows, setOpenWindows] = useState([]);
+          const [currentPath, setCurrentPath] = useState(['Este Computador', 'Desktop']);
+          const [showStartMenu, setShowStartMenu] = useState(false);
+          const [notifications, setNotifications] = useState([]);
+
+          useEffect(() => {
+            const timer = setInterval(() => setCurrentTime(new Date()), 1000);
+            return () => clearInterval(timer);
+          }, []);
+
+          const handleLogin = () => {
+            if (password.toLowerCase() === 'se divirta') {
+              setIsLocked(false);
+            }
+          };
+
+          const openWindow = (type, title, content) => {
+            const newWindow = { 
+              id: Date.now(), 
+              type, 
+              title, 
+              content, 
+              minimized: false,
+              x: 100,
+              y: 80
+            };
+            setOpenWindows(prev => [...prev, newWindow]);
+          };
+
+          const closeWindow = (id) => {
+            setOpenWindows(prev => prev.filter(w => w.id !== id));
+          };
+
+          if (isLocked) {
+            return (
+              <div 
+                className="fixed inset-0 flex flex-col items-center justify-center"
+                style={{
+                  backgroundImage: 'url(https://images.unsplash.com/photo-1419242902214-272b3f66ee7a?w=1920)',
+                  backgroundSize: 'cover',
+                  backgroundPosition: 'center'
+                }}
+              >
+                <div className="absolute inset-0 bg-black/40 backdrop-blur-sm"></div>
+                
+                <div className="relative z-10 w-96">
+                  <div className="text-center mb-8 text-white">
+                    <div className="text-8xl mb-4">👤</div>
+                    <h2 className="text-4xl font-light">Jogador</h2>
+                  </div>
+
+                  <input
+                    type="password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    onKeyPress={(e) => e.key === 'Enter' && handleLogin()}
+                    placeholder="Senha: se divirta"
+                    className="w-full px-6 py-4 bg-white/20 backdrop-blur-md border-2 border-white/30 rounded-lg text-white placeholder-white/60 text-center text-xl focus:outline-none"
+                  />
+
+                  <button
+                    onClick={handleLogin}
+                    className="mt-4 w-full py-4 bg-blue-500/80 backdrop-blur-md rounded-lg text-white font-semibold text-lg hover:bg-blue-600/80"
+                  >
+                    Entrar →
+                  </button>
+                </div>
+
+                <div className="absolute bottom-10 right-10 text-white text-lg">
+                  <div className="text-5xl mb-2">{currentTime.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</div>
+                  <div>{currentTime.toLocaleDateString('pt-BR')}</div>
+                </div>
+              </div>
+            );
+          }
+
+          return (
+            <div 
+              className="fixed inset-0 overflow-hidden"
+              style={{
+                backgroundImage: 'url(https://images.unsplash.com/photo-1504198453319-5ce911bafcde?w=1920)',
+                backgroundSize: 'cover'
+              }}
+            >
+              {/* Notificações */}
+              {notifications.map(n => (
+                <div key={n.id} className="fixed top-4 right-4 bg-gray-900/95 text-white p-4 rounded-lg shadow-2xl z-50">
+                  <div className="font-bold">{n.title}</div>
+                  <div className="text-sm">{n.message}</div>
+                </div>
+              ))}
+
+              {/* Menu Iniciar */}
+              {showStartMenu && (
+                <div className="absolute bottom-14 left-0 w-[600px] h-[600px] bg-gray-900/98 backdrop-blur-xl rounded-tr-xl shadow-2xl z-40 p-6">
+                  <h2 className="text-white text-2xl mb-6">Menu Iniciar</h2>
+                  <div className="grid grid-cols-3 gap-4">
+                    <button onClick={() => { openWindow('browser', 'Chrome', ''); setShowStartMenu(false); }} className="bg-blue-500 p-6 rounded-xl text-white hover:scale-105">
+                      🌐 Chrome
+                    </button>
+                    <button onClick={() => { openWindow('calculator', 'Calculadora', ''); setShowStartMenu(false); }} className="bg-purple-500 p-6 rounded-xl text-white hover:scale-105">
+                      🧮 Calculadora
+                    </button>
+                    <button onClick={() => { setIsLocked(true); setShowStartMenu(false); }} className="bg-red-500 p-6 rounded-xl text-white hover:scale-105">
+                      🔌 Desligar
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {/* Barra de Tarefas */}
+              <div className="absolute bottom-0 left-0 right-0 h-12 bg-[#1a1a1a]/98 backdrop-blur-md flex items-center px-2 z-30">
+                <button 
+                  onClick={() => setShowStartMenu(!showStartMenu)}
+                  className="w-12 h-10 flex items-center justify-center hover:bg-white/10 rounded text-4xl"
+                >
+                  ⊞
+                </button>
+
+                <div className="flex-1"></div>
+
+                <div className="text-white text-xs px-3 text-right">
+                  <div className="font-medium">{currentTime.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</div>
+                  <div className="text-gray-400">{currentTime.toLocaleDateString('pt-BR')}</div>
+                </div>
+              </div>
+
+              {/* Ícones Desktop */}
+              <div className="absolute top-4 left-4 space-y-4">
+                <button onClick={() => openWindow('browser', 'Chrome', '')} className="flex flex-col items-center p-2 hover:bg-white/20 rounded-lg">
+                  <div className="text-6xl">🌐</div>
+                  <span className="text-white text-sm bg-black/40 px-2 py-1 rounded">Chrome</span>
+                </button>
+                <button onClick={() => openWindow('calculator', 'Calculadora', '')} className="flex flex-col items-center p-2 hover:bg-white/20 rounded-lg">
+                  <div className="text-6xl">🧮</div>
+                  <span className="text-white text-sm bg-black/40 px-2 py-1 rounded">Calculadora</span>
+                </button>
+              </div>
+
+              {/* Janelas */}
+              {openWindows.map(win => (
+                <Window key={win.id} window={win} onClose={() => closeWindow(win.id)}>
+                  {win.type === 'browser' && <Browser />}
+                  {win.type === 'calculator' && <Calculator />}
+                </Window>
+              ))}
+            </div>
+          );
+        }
+
+        function Window({ window, onClose, children }) {
+          return (
+            <div 
+              className="absolute bg-white rounded-lg shadow-2xl flex flex-col overflow-hidden z-20"
+              style={{ top: window.y, left: window.x, width: '800px', height: '600px' }}
+            >
+              <div className="h-10 bg-white border-b flex items-center px-3 justify-between">
+                <span className="text-sm font-medium">{window.title}</span>
+                <button onClick={onClose} className="w-10 h-8 hover:bg-red-500 hover:text-white flex items-center justify-center rounded">
+                  ✕
+                </button>
+              </div>
+              <div className="flex-1 overflow-auto">{children}</div>
+            </div>
+          );
+        }
+
+        function Browser() {
+          const [url, setUrl] = useState('');
+          const [results, setResults] = useState([]);
+
+          const handleSearch = () => {
+            if (url) {
+              setResults([
+                { title: `${url} - Wikipedia`, desc: 'Informações sobre ' + url },
+                { title: `Tudo sobre ${url}`, desc: 'Site oficial' }
+              ]);
+            }
+          };
+
+          return (
+            <div className="flex flex-col h-full">
+              <div className="p-3 bg-gray-100 border-b flex gap-3">
+                <input
+                  type="text"
+                  value={url}
+                  onChange={(e) => setUrl(e.target.value)}
+                  onKeyPress={(e) => e.key === 'Enter' && handleSearch()}
+                  placeholder="Pesquisar no Google"
+                  className="flex-1 px-4 py-2 border rounded-full"
+                />
+                <button onClick={handleSearch} className="px-6 py-2 bg-blue-500 text-white rounded-full">
+                  Buscar
+                </button>
+              </div>
+              
+              <div className="flex-1 p-8">
+                {results.length === 0 ? (
+                  <div className="flex flex-col items-center justify-center h-full">
+                    <div className="text-8xl mb-4">
+                      <span className="text-blue-500">G</span>
+                      <span className="text-red-500">o</span>
+                      <span className="text-yellow-500">o</span>
+                      <span className="text-blue-500">g</span>
+                      <span className="text-green-500">l</span>
+                      <span className="text-red-500">e</span>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="space-y-6">
+                    {results.map((r, i) => (
+                      <div key={i}>
+                        <div className="text-xl text-blue-700 hover:underline cursor-pointer">{r.title}</div>
+                        <p className="text-sm text-gray-700">{r.desc}</p>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          );
+        }
+
+        function Calculator() {
+          const [display, setDisplay] = useState('0');
+
+          const handleClick = (value) => {
+            if (value === 'C') {
+              setDisplay('0');
+            } else if (value === '=') {
+              try {
+                setDisplay(eval(display).toString());
+              } catch {
+                setDisplay('Erro');
+              }
+            } else {
+              setDisplay(display === '0' ? value : display + value);
+            }
+          };
+
+          const buttons = [
+            ['C', '/', '*', '-'],
+            ['7', '8', '9', '+'],
+            ['4', '5', '6', '+'],
+            ['1', '2', '3', '='],
+            ['0', '.', '=', '=']
+          ];
+
+          return (
+            <div className="p-6 bg-gray-100 h-full flex flex-col">
+              <div className="bg-white text-right p-6 rounded-lg text-5xl mb-4 border">
+                {display}
+              </div>
+              <div className="grid grid-cols-4 gap-2 flex-1">
+                {buttons.flat().map((btn, i) => (
+                  <button
+                    key={i}
+                    onClick={() => handleClick(btn)}
+                    className={`rounded-lg font-semibold text-xl hover:opacity-80 ${
+                      btn === '=' ? 'bg-blue-500 text-white' :
+                      ['/', '*', '-', '+'].includes(btn) ? 'bg-gray-300' :
+                      'bg-white border'
+                    }`}
+                  >
+                    {btn}
+                  </button>
+                ))}
+              </div>
+            </div>
+          );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<DesktopHunt />);
+    </script>
+</body>
+</html>
